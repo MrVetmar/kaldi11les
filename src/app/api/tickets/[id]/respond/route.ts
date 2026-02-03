@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { respondToTicket, getTicketById } from '@/lib/mockData';
+import { respondToTicket, getTicketById } from '@/lib/ticketService';
 
 export async function POST(
     request: NextRequest,
@@ -16,7 +16,7 @@ export async function POST(
             );
         }
 
-        const ticket = getTicketById(id);
+        const ticket = await getTicketById(id);
         if (!ticket) {
             return NextResponse.json(
                 { error: 'Talep bulunamadı' },
@@ -24,17 +24,15 @@ export async function POST(
             );
         }
 
-        const updatedTicket = respondToTicket(id, response);
-
-        // Simulate push notification trigger
-        console.log(`📱 Push Notification Triggered: User ${ticket.userId} - "Destek talebinize yanıt verildi"`);
+        const updatedTicket = await respondToTicket(id, response);
 
         return NextResponse.json({
             success: true,
             ticket: updatedTicket,
             message: 'Yanıt başarıyla gönderildi ve kullanıcıya bildirim iletildi.',
         });
-    } catch {
+    } catch (error) {
+        console.error('Failed to respond to ticket:', error);
         return NextResponse.json(
             { error: 'Sunucu hatası' },
             { status: 500 }

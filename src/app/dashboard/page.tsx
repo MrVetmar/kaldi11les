@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Ticket, formatDate } from '@/types/types';
+import { Ticket, formatDate, getStatusLabel, getStatusBadgeClass } from '@/types/types';
 import { Inbox, Clock, CheckCircle2, Headphones } from 'lucide-react';
 import styles from './dashboard.module.css';
 
-type FilterStatus = 'all' | 'open' | 'answered';
+type FilterStatus = 'all' | 'PENDING' | 'ANSWERED';
 
 // Skeleton Loader Component
 function TableSkeleton() {
@@ -50,11 +50,9 @@ export default function DashboardPage() {
 
     const fetchTickets = async () => {
         try {
-            // Simulate network delay for realistic UX
-            await new Promise(resolve => setTimeout(resolve, 600));
             const res = await fetch('/api/tickets');
             const data = await res.json();
-            setTickets(data.tickets);
+            setTickets(data.tickets || []);
         } catch (error) {
             console.error('Failed to fetch tickets:', error);
         } finally {
@@ -69,13 +67,14 @@ export default function DashboardPage() {
 
     const stats = {
         total: tickets.length,
-        open: tickets.filter(t => t.status === 'open').length,
-        answered: tickets.filter(t => t.status === 'answered').length,
+        pending: tickets.filter(t => t.status === 'PENDING').length,
+        answered: tickets.filter(t => t.status === 'ANSWERED').length,
     };
 
     const handleRowClick = (ticketId: string) => {
         router.push(`/dashboard/tickets/${ticketId}`);
     };
+
 
     return (
         <div className="animate-fade-in">
@@ -107,7 +106,7 @@ export default function DashboardPage() {
                                 <Clock size={18} />
                             </div>
                         </div>
-                        <div className={styles.statValue}>{stats.open}</div>
+                        <div className={styles.statValue}>{stats.pending}</div>
                     </div>
 
                     <div className={styles.statCard}>
@@ -132,14 +131,14 @@ export default function DashboardPage() {
                         Tümü {!isLoading && `(${stats.total})`}
                     </button>
                     <button
-                        className={`${styles.filterTab} ${filter === 'open' ? styles.active : ''}`}
-                        onClick={() => setFilter('open')}
+                        className={`${styles.filterTab} ${filter === 'PENDING' ? styles.active : ''}`}
+                        onClick={() => setFilter('PENDING')}
                     >
-                        Bekleyen {!isLoading && `(${stats.open})`}
+                        Bekleyen {!isLoading && `(${stats.pending})`}
                     </button>
                     <button
-                        className={`${styles.filterTab} ${filter === 'answered' ? styles.active : ''}`}
-                        onClick={() => setFilter('answered')}
+                        className={`${styles.filterTab} ${filter === 'ANSWERED' ? styles.active : ''}`}
+                        onClick={() => setFilter('ANSWERED')}
                     >
                         Yanıtlanan {!isLoading && `(${stats.answered})`}
                     </button>
@@ -174,8 +173,8 @@ export default function DashboardPage() {
                                         {ticket.subject}
                                     </td>
                                     <td>
-                                        <span className={`badge ${ticket.status === 'open' ? 'badge-open' : 'badge-answered'}`}>
-                                            {ticket.status === 'open' ? 'Bekliyor' : 'Yanıtlandı'}
+                                        <span className={`badge ${getStatusBadgeClass(ticket.status)}`}>
+                                            {getStatusLabel(ticket.status)}
                                         </span>
                                     </td>
                                     <td className={styles.ticketDate}>{formatDate(ticket.createdAt)}</td>

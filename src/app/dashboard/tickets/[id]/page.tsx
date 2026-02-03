@@ -3,7 +3,7 @@
 import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Ticket, formatDate } from '@/types/types';
+import { Ticket, formatDate, getStatusLabel, getStatusBadgeClass } from '@/types/types';
 import {
     ArrowLeft,
     User,
@@ -113,8 +113,8 @@ export default function TicketDetailPage({ params }: TicketDetailPageProps) {
                     <h1 className={styles.ticketTitle}>{ticket.subject}</h1>
                     <div className={styles.ticketMeta}>
                         <span className={styles.metaItem}>
-                            <span className={`badge ${ticket.status === 'open' ? 'badge-open' : 'badge-answered'}`}>
-                                {ticket.status === 'open' ? 'Bekliyor' : 'Yanıtlandı'}
+                            <span className={`badge ${getStatusBadgeClass(ticket.status)}`}>
+                                {getStatusLabel(ticket.status)}
                             </span>
                         </span>
                         <span className={styles.metaItem}>
@@ -148,7 +148,7 @@ export default function TicketDetailPage({ params }: TicketDetailPageProps) {
                 <div className={styles.responseSection}>
                     <h2 className={styles.cardTitle}>
                         <Send size={20} />
-                        {ticket.adminResponse ? 'Admin Yanıtı' : 'Yanıt Yaz'}
+                        {ticket.adminReply ? 'Admin Yanıtı' : 'Yanıt Yaz'}
                     </h2>
 
                     {successMessage && (
@@ -158,16 +158,16 @@ export default function TicketDetailPage({ params }: TicketDetailPageProps) {
                         </div>
                     )}
 
-                    {ticket.adminResponse ? (
+                    {ticket.adminReply ? (
                         <div className={styles.existingResponse}>
                             <div className={styles.responseHeader}>
                                 <CheckCircle2 size={14} />
                                 Yanıtlandı
                             </div>
-                            <p className={styles.responseText}>{ticket.adminResponse}</p>
-                            {ticket.respondedAt && (
+                            <p className={styles.responseText}>{ticket.adminReply}</p>
+                            {ticket.answeredAt && (
                                 <p className={styles.responseTime}>
-                                    Yanıt tarihi: {formatDate(ticket.respondedAt)}
+                                    Yanıt tarihi: {formatDate(ticket.answeredAt)}
                                 </p>
                             )}
                         </div>

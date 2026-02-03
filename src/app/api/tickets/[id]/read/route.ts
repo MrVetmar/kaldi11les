@@ -1,20 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { markAsRead, getTicketById } from '@/lib/mockData';
+import { markAsRead, getTicketById } from '@/lib/ticketService';
 
 export async function PATCH(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const { id } = await params;
-    const ticket = getTicketById(id);
+    try {
+        const { id } = await params;
 
-    if (!ticket) {
+        const ticket = await getTicketById(id);
+        if (!ticket) {
+            return NextResponse.json(
+                { error: 'Talep bulunamadı' },
+                { status: 404 }
+            );
+        }
+
+        const updatedTicket = await markAsRead(id);
+        return NextResponse.json({ ticket: updatedTicket });
+    } catch (error) {
+        console.error('Failed to mark ticket as read:', error);
         return NextResponse.json(
-            { error: 'Talep bulunamadı' },
-            { status: 404 }
+            { error: 'Sunucu hatası' },
+            { status: 500 }
         );
     }
-
-    const updatedTicket = markAsRead(id);
-    return NextResponse.json({ ticket: updatedTicket });
 }
