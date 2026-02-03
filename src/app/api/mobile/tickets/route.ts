@@ -3,33 +3,35 @@ import { createTicket, getTicketsByUserId } from '@/lib/ticketService';
 
 /**
  * POST: Create a new ticket (for mobile app)
- * Body: { user_id, user_email?, subject, message }
+ * Body: { userId, userEmail?, subject, message } (camelCase format)
+ * Backward compatible: also accepts { user_id, user_email?, subject, message }
  */
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { user_id, user_email, subject, message } = body;
+
+        // Support both camelCase (preferred) and snake_case (backward compatible)
+        const userId = body.userId || body.user_id;
+        const userEmail = body.userEmail || body.user_email;
+        const { subject, message } = body;
 
         // Validation
-        if (!user_id || !subject || !message) {
+        if (!userId || !subject || !message) {
             return NextResponse.json(
-                { error: 'user_id, subject ve message alanları zorunludur' },
+                { error: 'userId, subject ve message alanları zorunludur' },
                 { status: 400 }
             );
         }
 
         const ticket = await createTicket({
-            userId: user_id,
-            userEmail: user_email,
+            userId,
+            userEmail,
             subject,
             message,
         });
 
-        return NextResponse.json({
-            success: true,
-            ticket,
-            message: 'Destek talebiniz başarıyla oluşturuldu.',
-        }, { status: 201 });
+        // Return direct ticket object (no wrapper)
+        return NextResponse.json(ticket, { status: 201 });
     } catch (error) {
         console.error('Failed to create ticket:', error);
         return NextResponse.json(
@@ -42,6 +44,7 @@ export async function POST(request: NextRequest) {
 /**
  * GET: Get user's tickets (for mobile app)
  * Query: ?user_id=xxx
+ * Returns: Array of tickets (direct array, no wrapper)
  */
 export async function GET(request: NextRequest) {
     try {
@@ -57,11 +60,8 @@ export async function GET(request: NextRequest) {
 
         const tickets = await getTicketsByUserId(userId);
 
-        return NextResponse.json({
-            success: true,
-            tickets,
-            count: tickets.length,
-        });
+        // Return direct array (no wrapper)
+        return NextResponse.json(tickets);
     } catch (error) {
         console.error('Failed to fetch user tickets:', error);
         return NextResponse.json(
